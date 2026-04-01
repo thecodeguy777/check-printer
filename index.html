@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Bank Check Printer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+  }
+
+  .app-header {
+    background: #1a3a5c;
+    color: #fff;
+    padding: 16px 32px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+
+  /* ── Form ── */
+  .form-section {
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    margin-bottom: 24px;
+  }
+
+  .form-section h2 {
+    font-size: 16px;
+    margin-bottom: 16px;
+    color: #1a3a5c;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #666;
+    margin-bottom: 4px;
+  }
+
+  .form-group input, .form-group select {
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: #1a3a5c;
+    box-shadow: 0 0 0 2px rgba(26,58,92,0.15);
+  }
+
+  .btn-row {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-print { background: #1a3a5c; color: #fff; }
+  .btn-print:hover { background: #244d75; }
+  .btn-clear { background: #e0e0e0; color: #333; }
+  .btn-clear:hover { background: #ccc; }
+
+  /* ── Profile Bar ── */
+  .profile-bar {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .profile-bar label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #666;
+  }
+
+  .profile-bar select {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 180px;
+  }
+
+  .profile-bar input[type="text"] {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    width: 180px;
+  }
+
+  .btn-sm {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-save { background: #2e7d32; color: #fff; }
+  .btn-save:hover { background: #388e3c; }
+  .btn-delete { background: #c62828; color: #fff; }
+  .btn-delete:hover { background: #d32f2f; }
+  .btn-reset { background: #f57c00; color: #fff; }
+  .btn-reset:hover { background: #fb8c00; }
+
+  .edit-toggle {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .edit-toggle label {
+    cursor: pointer;
+    font-size: 13px;
+    color: #666;
+    user-select: none;
+  }
+
+  .toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+  }
+
+  .toggle-switch input {
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: pointer;
+    z-index: 2;
+    margin: 0;
+  }
+
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: #ccc;
+    border-radius: 24px;
+    transition: 0.3s;
+  }
+
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.3s;
+  }
+
+  .toggle-switch input:checked + .toggle-slider { background: #1a3a5c; }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+  /* ── Check Preview ── */
+  .preview-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #888;
+    margin-bottom: 8px;
+  }
+
+  .check-wrapper {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: center;
+    overflow: auto;
+  }
+
+  .check {
+    width: 8in;
+    height: 3in;
+    border: 1.5px solid #1a3a5c;
+    border-radius: 4px;
+    position: relative;
+    font-family: 'Courier New', Courier, monospace;
+    background: #fffff8;
+    flex-shrink: 0;
+  }
+
+  /* ── Draggable Fields ── */
+  .check-field {
+    position: absolute;
+    cursor: default;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .check-field.edit-mode {
+    cursor: grab;
+    outline: 1px dashed rgba(26,58,92,0.4);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  .check-field.edit-mode:hover {
+    outline-color: #1a3a5c;
+    background: rgba(26,58,92,0.05);
+  }
+
+  .check-field.selected {
+    outline: 2px solid #e65100 !important;
+    background: rgba(230,81,0,0.08) !important;
+    z-index: 10;
+  }
+
+  .check-field.dragging {
+    cursor: grabbing;
+    outline: 2px solid #1a3a5c;
+    background: rgba(26,58,92,0.08);
+    z-index: 10;
+  }
+
+  .field-bank-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a3a5c;
+    letter-spacing: 2px;
+  }
+
+  .field-bank-sub {
+    font-size: 9px;
+    color: #888;
+    letter-spacing: 0.5px;
+  }
+
+  .field-check-no {
+    font-size: 13px;
+    color: #999;
+    text-align: right;
+  }
+
+  .field-date {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .field-date .date-label {
+    font-size: 10px;
+    color: #888;
+    margin-right: 4px;
+  }
+
+  .date-boxes {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-family: 'Courier New', monospace;
+  }
+
+  .date-box {
+    display: inline-block;
+    width: 18px;
+    height: 22px;
+    border: 1px solid #999;
+    text-align: center;
+    line-height: 22px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111;
+    background: #fff;
+  }
+
+  .date-separator {
+    width: 6px;
+    height: 1px;
+    flex-shrink: 0;
+  }
+
+  .field-payee-label {
+    font-size: 10px;
+    color: #888;
+    text-transform: uppercase;
+  }
+
+  .field-payee-value {
+    font-size: 14px;
+    color: #111;
+    border-bottom: 1.5px solid #333;
+    min-width: 400px;
+    padding-bottom: 2px;
+    display: inline-block;
+  }
+
+  .field-words {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #111;
+    border-bottom: 1.5px solid #333;
+    min-width: 480px;
+    max-width: 720px;
+    padding-bottom: 2px;
+    display: inline-block;
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  .field-words .pesos-suffix {
+    font-weight: 700;
+    margin-left: 6px;
+    color: #333;
+  }
+
+  .field-amount-box {
+    border: 2px solid #1a3a5c;
+    padding: 6px 12px;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: right;
+    color: #111;
+    background: #f9f9f0;
+    display: inline-block;
+    min-width: 150px;
+  }
+
+  .field-amount-box .peso-sign {
+    font-weight: 400;
+    margin-right: 4px;
+  }
+
+  .field-memo-value {
+    font-size: 12px;
+    color: #111;
+    border-bottom: 1px solid #999;
+    min-width: 200px;
+    padding-bottom: 2px;
+    display: inline-block;
+  }
+
+  .field-memo-label {
+    font-size: 9px;
+    color: #888;
+    text-transform: uppercase;
+  }
+
+  .field-sig-line {
+    border-bottom: 1.5px solid #333;
+    min-width: 220px;
+    display: inline-block;
+    height: 2px;
+  }
+
+  .field-sig-label {
+    font-size: 9px;
+    color: #888;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .field-micr {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: #bbb;
+    letter-spacing: 3px;
+  }
+
+  /* ── Print styles ── */
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff;
+      width: 8in;
+      height: 3in;
+    }
+    .app-header, .container, .form-section, .batch-section, .profile-bar, .preview-label, .btn-row, .check-wrapper {
+      display: none !important;
+    }
+    .check-print-area {
+      display: block !important;
+      margin: 0;
+      padding: 0;
+    }
+    .check-print-area .check {
+      border: none;
+      margin: 0;
+      padding: 0;
+      width: 8in;
+      height: 3in;
+      position: relative;
+      page-break-inside: avoid;
+      page-break-after: always;
+      background: none;
+      transform-origin: top left;
+    }
+    .check-print-area .check:last-child {
+      page-break-after: auto;
+    }
+    .check-print-area .check-field {
+      outline: none !important;
+      background: none !important;
+    }
+    .check-print-area .check-field.preprinted {
+      display: none !important;
+    }
+    .check-print-area .field-payee-value,
+    .check-print-area .field-words,
+    .check-print-area .field-memo-value {
+      border-bottom: none !important;
+    }
+    .check-print-area .field-amount-box {
+      border: none !important;
+      background: none !important;
+    }
+    .check-print-area .peso-sign {
+      display: none !important;
+    }
+    .check-print-area .date-box {
+      border: none !important;
+      background: none !important;
+    }
+    .check-print-area .date-label {
+      display: none !important;
+    }
+    .check-overlay.print-overlay {
+      display: block !important;
+      opacity: 0.3 !important;
+    }
+    .check-overlay:not(.print-overlay) {
+      display: none !important;
+    }
+    @page {
+      size: 8in 3in;
+      margin: 0 !important;
+    }
+  }
+
+  .check-print-area { display: none; }
+
+  /* ── Batch Section ── */
+  .batch-section {
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    margin-bottom: 24px;
+  }
+
+  .batch-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .batch-header h2 {
+    font-size: 16px;
+    color: #1a3a5c;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .batch-header .arrow {
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+
+  .batch-header .arrow.open { transform: rotate(90deg); }
+
+  .batch-body {
+    display: none;
+    margin-top: 16px;
+  }
+
+  .batch-body.open { display: block; }
+
+  .batch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .batch-summary {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: #f5f7fa;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #555;
+    display: none;
+  }
+
+  .batch-summary.visible { display: block; }
+
+  .batch-summary .date-list {
+    margin-top: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .batch-summary .date-list .date-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  .btn-batch { background: #2e7d32; color: #fff; }
+  .btn-batch:hover { background: #388e3c; }
+
+  /* ── Check overlay ── */
+  .check-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .check-field {
+    z-index: 1;
+  }
+
+  /* ── Coordinate tooltip ── */
+  .coord-tooltip {
+    position: fixed;
+    background: rgba(0,0,0,0.8);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: monospace;
+    pointer-events: none;
+    z-index: 100;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <span>Security Bank — Check Printer</span>
+</div>
+
+<div class="container">
+  <!-- Profile Bar -->
+  <div class="profile-bar">
+    <label>Layout Profile</label>
+    <select id="profileSelect" onchange="loadProfile()">
+      <option value="__default__">Default Layout</option>
+    </select>
+    <input type="text" id="profileName" placeholder="New profile name...">
+    <button class="btn-sm btn-save" onclick="saveProfile()">Save</button>
+    <button class="btn-sm btn-delete" onclick="deleteProfile()">Delete</button>
+    <button class="btn-sm btn-reset" onclick="resetLayout()">Reset to Default</button>
+    <label class="btn-sm" style="background:#5c6bc0;color:#fff;cursor:pointer;display:inline-block;" id="overlayBtn">
+      Overlay Check Scan
+      <input type="file" id="overlayFile" accept="image/*" onchange="loadOverlay(event)" style="display:none;">
+    </label>
+    <button class="btn-sm" style="background:#78909c;color:#fff;display:none;" id="removeOverlayBtn" onclick="removeOverlay()">Remove Overlay</button>
+    <label style="font-size:12px;color:#666;display:none;cursor:pointer;" id="printOverlayLabel">
+      <input type="checkbox" id="printOverlayToggle" checked> Print with overlay
+    </label>
+    <label style="font-size:12px;color:#666;display:none;" id="opacityLabel">
+      Opacity
+      <input type="range" id="overlayOpacity" min="10" max="90" value="40" oninput="setOverlayOpacity(this.value)" style="width:80px;vertical-align:middle;">
+    </label>
+    <div style="display:flex;align-items:center;gap:6px;margin-left:8px;border-left:1px solid #ddd;padding-left:12px;">
+      <label style="font-size:11px;font-weight:600;text-transform:uppercase;color:#666;white-space:nowrap;">Print Offset</label>
+      <label style="font-size:12px;color:#666;">X<input type="number" id="printOffsetX" value="0" step="0.5" style="width:55px;padding:4px 6px;border:1px solid #ccc;border-radius:3px;font-size:13px;margin-left:2px;">mm</label>
+      <label style="font-size:12px;color:#666;">Y<input type="number" id="printOffsetY" value="0" step="0.5" style="width:55px;padding:4px 6px;border:1px solid #ccc;border-radius:3px;font-size:13px;margin-left:2px;">mm</label>
+    </div>
+    <div class="edit-toggle">
+      <span style="font-size:13px;color:#666;cursor:pointer;" onclick="document.getElementById('editModeToggle').click()">Edit Layout</span>
+      <label class="toggle-switch" for="editModeToggle">
+        <input type="checkbox" id="editModeToggle" onchange="toggleEditMode()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="form-section">
+    <h2>Check Details</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="checkDate">
+      </div>
+      <div class="form-group">
+        <label>Check No.</label>
+        <input type="text" id="checkNumber" placeholder="e.g. 0001234">
+      </div>
+      <div class="form-group full">
+        <label>Pay to the Order of</label>
+        <input type="text" id="payee" placeholder="Payee name">
+      </div>
+      <div class="form-group">
+        <label>Amount (PHP)</label>
+        <input type="text" id="amount" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label>Amount in Words (auto-filled)</label>
+        <input type="text" id="amountWords" placeholder="Auto-generated from amount">
+      </div>
+      <div class="form-group full">
+        <label>Memo / For</label>
+        <input type="text" id="memo" placeholder="Optional">
+      </div>
+      <div class="form-group full">
+        <label>E-Signature</label>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label class="btn btn-clear" style="cursor:pointer;margin:0;padding:8px 16px;font-size:13px;">
+            Upload Signature
+            <input type="file" id="sigFile" accept="image/png,image/jpeg" onchange="loadSignature(event)" style="display:none;">
+          </label>
+          <img id="sigPreview" src="" style="display:none;height:40px;border:1px solid #ddd;border-radius:4px;padding:2px;background:#fff;">
+          <button class="btn btn-clear" id="sigRemoveBtn" style="display:none;padding:6px 12px;font-size:12px;" onclick="removeSignature()">Remove</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-print" onclick="printCheck()">Print Check</button>
+      <button class="btn btn-clear" onclick="clearForm()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Batch Mode -->
+  <div class="batch-section">
+    <div class="batch-header" onclick="toggleBatch()">
+      <h2><span class="arrow" id="batchArrow">&#9654;</span> Batch Mode — Recurring Checks</h2>
+    </div>
+    <div class="batch-body" id="batchBody">
+      <p style="font-size:13px; color:#666; margin-bottom:12px;">Generate multiple checks for the same payee with recurring dates (e.g., monthly mortgage). Fill in the check details above first, then configure the batch here.</p>
+      <div class="batch-grid">
+        <div class="form-group">
+          <label>Start Month</label>
+          <input type="month" id="batchStartMonth">
+        </div>
+        <div class="form-group">
+          <label>Day of Month</label>
+          <select id="batchDay">
+            <option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option>
+            <option value="4">4th</option><option value="5">5th</option><option value="6">6th</option>
+            <option value="7">7th</option><option value="8">8th</option><option value="9">9th</option>
+            <option value="10">10th</option><option value="11">11th</option><option value="12">12th</option>
+            <option value="13">13th</option><option value="14">14th</option><option value="15">15th</option>
+            <option value="16">16th</option><option value="17">17th</option><option value="18">18th</option>
+            <option value="19">19th</option><option value="20">20th</option><option value="21">21st</option>
+            <option value="22">22nd</option><option value="23">23rd</option><option value="24">24th</option>
+            <option value="25">25th</option><option value="26">26th</option><option value="27">27th</option>
+            <option value="28">28th</option><option value="29">29th</option>
+            <option value="30" selected>30th</option><option value="31">31st (or last day)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Number of Checks</label>
+          <input type="number" id="batchCount" min="1" max="60" value="12" placeholder="e.g. 12">
+        </div>
+        <div class="form-group">
+          <label>Starting Check No. (optional)</label>
+          <input type="text" id="batchStartCheckNo" placeholder="e.g. 0001234">
+        </div>
+        <div class="form-group">
+          <label>Frequency</label>
+          <select id="batchFrequency">
+            <option value="monthly" selected>Monthly</option>
+            <option value="bimonthly">Every 2 Months</option>
+            <option value="quarterly">Quarterly</option>
+          </select>
+        </div>
+      </div>
+      <div class="batch-summary" id="batchSummary">
+        <strong id="batchSummaryTitle"></strong>
+        <div class="date-list" id="batchDateList"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-batch" onclick="generateBatchPreview()">Preview Batch</button>
+        <button class="btn btn-print" onclick="printBatch()">Print All Checks</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-label">Live Preview <span id="editModeHint" style="color:#c62828; display:none;">(Edit Mode — drag fields to reposition)</span></div>
+  <div class="check-wrapper">
+    <div class="check" id="checkPreview">
+      <div class="check-field preprinted" id="f-bankName" data-key="bankName">
+        <span class="field-bank-name">SECURITY BANK</span>
+      </div>
+      <div class="check-field preprinted" id="f-bankSub" data-key="bankSub">
+        <span class="field-bank-sub">A Universal Bank</span>
+      </div>
+      <div class="check-field" id="f-checkNo" data-key="checkNo">
+        <span class="field-check-no" id="prevCheckNo"></span>
+      </div>
+      <div class="check-field" id="f-date" data-key="date">
+        <span class="field-date">
+          <span class="date-label">DATE</span>
+          <span class="date-boxes" id="prevDateBoxes">
+            <span class="date-box" id="dM1"></span><span class="date-box" id="dM2"></span>
+            <span class="date-separator"></span>
+            <span class="date-box" id="dD1"></span><span class="date-box" id="dD2"></span>
+            <span class="date-separator"></span>
+            <span class="date-box" id="dY1"></span><span class="date-box" id="dY2"></span><span class="date-box" id="dY3"></span><span class="date-box" id="dY4"></span>
+          </span>
+        </span>
+      </div>
+      <div class="check-field preprinted" id="f-payeeLabel" data-key="payeeLabel">
+        <span class="field-payee-label">Pay to the order of</span>
+      </div>
+      <div class="check-field" id="f-payeeValue" data-key="payeeValue">
+        <span class="field-payee-value" id="prevPayee"></span>
+      </div>
+      <div class="check-field" id="f-words" data-key="words">
+        <span class="field-words"><span id="prevWords"></span></span>
+      </div>
+      <div class="check-field" id="f-amountBox" data-key="amountBox">
+        <span class="field-amount-box"><span class="peso-sign">&#8369;</span><span id="prevAmount">0.00</span></span>
+      </div>
+      <div class="check-field" id="f-memoValue" data-key="memoValue">
+        <span class="field-memo-value" id="prevMemo"></span>
+      </div>
+      <div class="check-field preprinted" id="f-memoLabel" data-key="memoLabel">
+        <span class="field-memo-label">Memo</span>
+      </div>
+      <div class="check-field preprinted" id="f-sigLine" data-key="sigLine">
+        <span class="field-sig-line"></span>
+      </div>
+      <div class="check-field preprinted" id="f-sigLabel" data-key="sigLabel">
+        <span class="field-sig-label">Authorized Signature</span>
+      </div>
+      <div class="check-field" id="f-sigImage" data-key="sigImage" style="display:none;">
+        <img id="checkSigImage" src="" style="width:150px;height:auto;">
+      </div>
+      <div class="check-field preprinted" id="f-micr" data-key="micr">
+        <span class="field-micr">&#9286;0001234&#9286; &#9288;001234567&#9288; 0012345678&#9286;</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden print-only area -->
+<div class="check-print-area" id="printArea"></div>
+
+<!-- Coordinate tooltip -->
+<div class="coord-tooltip" id="coordTooltip"></div>
+
+<script>
+// ══════════════════════════════════════
+// DEFAULT POSITIONS (px from top-left of check)
+// ══════════════════════════════════════
+const DEFAULT_POSITIONS = {
+  bankName:    { left: 20, top: 16 },
+  bankSub:     { left: 20, top: 42 },
+  checkNo:     { left: 640, top: 16 },
+  date:        { left: 540, top: 38 },
+  payeeLabel:  { left: 20, top: 76 },
+  payeeValue:  { left: 160, top: 72 },
+  words:       { left: 20, top: 108 },
+  amountBox:   { left: 590, top: 100 },
+  memoValue:   { left: 20, top: 210 },
+  memoLabel:   { left: 20, top: 230 },
+  sigLine:     { left: 510, top: 210 },
+  sigLabel:    { left: 520, top: 228 },
+  sigImage:    { left: 530, top: 160 },
+  micr:        { left: 170, top: 255 }
+};
+
+let currentPositions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+let editMode = false;
+
+// ══════════════════════════════════════
+// NUMBER TO WORDS
+// ══════════════════════════════════════
+function numberToWords(num) {
+  if (num === 0) return 'ZERO';
+  const ones = ['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE',
+    'TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];
+  const tens = ['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
+  const scales = ['','THOUSAND','MILLION','BILLION'];
+
+  function chunk(n) {
+    let str = '';
+    if (n >= 100) { str += ones[Math.floor(n / 100)] + ' HUNDRED'; n %= 100; if (n > 0) str += ' '; }
+    if (n >= 20) { str += tens[Math.floor(n / 10)]; n %= 10; if (n > 0) str += '-' + ones[n]; }
+    else if (n > 0) { str += ones[n]; }
+    return str;
+  }
+
+  const intPart = Math.floor(num);
+  const centavos = Math.round((num - intPart) * 100);
+  let remaining = intPart;
+  let i = 0;
+  let words = '';
+
+  if (remaining === 0) {
+    words = 'ZERO';
+  } else {
+    const parts = [];
+    while (remaining > 0) {
+      const c = remaining % 1000;
+      if (c > 0) parts.push(chunk(c) + (scales[i] ? ' ' + scales[i] : ''));
+      remaining = Math.floor(remaining / 1000);
+      i++;
+    }
+    words = parts.reverse().join(' ');
+  }
+
+  return centavos > 0 ? words + ' PESOS AND ' + centavos + '/100 ONLY' : words + ' PESOS ONLY';
+}
+
+function formatAmount(val) {
+  const num = parseFloat(val);
+  if (isNaN(num)) return '0.00';
+  return num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function parseDateParts(dateStr) {
+  if (!dateStr) return { mm: '', dd: '', yyyy: '' };
+  const d = new Date(dateStr + 'T00:00:00');
+  return {
+    mm: String(d.getMonth() + 1).padStart(2, '0'),
+    dd: String(d.getDate()).padStart(2, '0'),
+    yyyy: String(d.getFullYear())
+  };
+}
+
+function buildDateBoxesHTML(dateStr) {
+  const p = parseDateParts(dateStr);
+  function box(ch) { return '<span class="date-box">' + ch + '</span>'; }
+  return '<span class="date-boxes">' +
+    box(p.mm[0]) + box(p.mm[1]) +
+    '<span class="date-separator"></span>' +
+    box(p.dd[0]) + box(p.dd[1]) +
+    '<span class="date-separator"></span>' +
+    box(p.yyyy[0]) + box(p.yyyy[1]) + box(p.yyyy[2]) + box(p.yyyy[3]) +
+  '</span>';
+}
+
+function fillDateBoxes(dateStr, prefix) {
+  const p = parseDateParts(dateStr);
+  const get = function(id) { return document.getElementById(prefix + id); };
+  if (get('M1')) get('M1').textContent = p.mm[0] || '';
+  if (get('M2')) get('M2').textContent = p.mm[1] || '';
+  if (get('D1')) get('D1').textContent = p.dd[0] || '';
+  if (get('D2')) get('D2').textContent = p.dd[1] || '';
+  if (get('Y1')) get('Y1').textContent = p.yyyy[0] || '';
+  if (get('Y2')) get('Y2').textContent = p.yyyy[1] || '';
+  if (get('Y3')) get('Y3').textContent = p.yyyy[2] || '';
+  if (get('Y4')) get('Y4').textContent = p.yyyy[3] || '';
+}
+
+// ══════════════════════════════════════
+// PREVIEW UPDATE
+// ══════════════════════════════════════
+function updatePreview() {
+  const date = document.getElementById('checkDate').value;
+  const checkNo = document.getElementById('checkNumber').value;
+  const payee = document.getElementById('payee').value;
+  const amount = document.getElementById('amount').value;
+  const amountWords = document.getElementById('amountWords').value;
+  const memo = document.getElementById('memo').value;
+
+  fillDateBoxes(date, 'd');
+  document.getElementById('prevCheckNo').textContent = checkNo ? 'No. ' + checkNo : '';
+  document.getElementById('prevPayee').textContent = payee;
+  document.getElementById('prevAmount').textContent = formatAmount(amount);
+  document.getElementById('prevMemo').textContent = memo;
+  const wordsEl = document.getElementById('prevWords');
+  wordsEl.textContent = amountWords;
+  // Auto-shrink font if text is too long
+  const wordsContainer = wordsEl.closest('.field-words');
+  if (wordsContainer) {
+    const len = amountWords.length;
+    if (len > 80) wordsContainer.style.fontSize = '9px';
+    else if (len > 65) wordsContainer.style.fontSize = '10px';
+    else if (len > 50) wordsContainer.style.fontSize = '11px';
+    else wordsContainer.style.fontSize = '13px';
+  }
+}
+
+let userEditedWords = false;
+
+document.getElementById('amount').addEventListener('input', function() {
+  const raw = this.value.replace(/[^0-9.]/g, '');
+  const num = parseFloat(raw);
+  if (!isNaN(num) && num > 0 && !userEditedWords) {
+    document.getElementById('amountWords').value = numberToWords(num);
+  }
+  updatePreview();
+});
+
+document.getElementById('amountWords').addEventListener('input', function() {
+  userEditedWords = this.value.length > 0;
+  updatePreview();
+});
+
+document.querySelectorAll('.form-section input').forEach(function(el) {
+  el.addEventListener('input', updatePreview);
+  el.addEventListener('change', updatePreview);
+});
+
+// ══════════════════════════════════════
+// POSITION MANAGEMENT
+// ══════════════════════════════════════
+function applyPositions(positions) {
+  document.querySelectorAll('.check-field').forEach(function(el) {
+    const key = el.dataset.key;
+    if (positions[key]) {
+      el.style.left = positions[key].left + 'px';
+      el.style.top = positions[key].top + 'px';
+    }
+  });
+}
+
+function readPositions() {
+  const positions = {};
+  document.querySelectorAll('.check-field').forEach(function(el) {
+    const key = el.dataset.key;
+    positions[key] = {
+      left: parseInt(el.style.left) || 0,
+      top: parseInt(el.style.top) || 0
+    };
+  });
+  return positions;
+}
+
+function resetLayout() {
+  currentPositions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+  applyPositions(currentPositions);
+}
+
+// ══════════════════════════════════════
+// DRAG SYSTEM
+// ══════════════════════════════════════
+let dragTarget = null;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+
+function toggleEditMode() {
+  editMode = document.getElementById('editModeToggle').checked;
+  document.getElementById('editModeHint').style.display = editMode ? 'inline' : 'none';
+  document.querySelectorAll('.check-field').forEach(function(el) {
+    el.classList.toggle('edit-mode', editMode);
+  });
+  if (!editMode) selectField(null);
+}
+
+// Deselect when clicking empty area of check
+document.getElementById('checkPreview').addEventListener('click', function(e) {
+  if (!editMode) return;
+  if (!e.target.closest('.check-field')) selectField(null);
+});
+
+let selectedField = null;
+
+function selectField(field) {
+  if (selectedField) selectedField.classList.remove('selected');
+  selectedField = field;
+  if (field) field.classList.add('selected');
+}
+
+document.getElementById('checkPreview').addEventListener('mousedown', function(e) {
+  if (!editMode) return;
+  const field = e.target.closest('.check-field');
+  if (!field) return;
+
+  e.preventDefault();
+  selectField(field);
+  dragTarget = field;
+  dragTarget.classList.add('dragging');
+
+  const rect = field.getBoundingClientRect();
+  dragOffsetX = e.clientX - rect.left;
+  dragOffsetY = e.clientY - rect.top;
+});
+
+document.addEventListener('keydown', function(e) {
+  if (!editMode || !selectedField) return;
+  const key = e.key;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+
+  e.preventDefault();
+  const step = e.shiftKey ? 10 : 1;
+  let left = parseInt(selectedField.style.left) || 0;
+  let top = parseInt(selectedField.style.top) || 0;
+
+  if (key === 'ArrowLeft') left -= step;
+  if (key === 'ArrowRight') left += step;
+  if (key === 'ArrowUp') top -= step;
+  if (key === 'ArrowDown') top += step;
+
+  selectedField.style.left = left + 'px';
+  selectedField.style.top = top + 'px';
+  currentPositions = readPositions();
+
+  // Update tooltip briefly
+  const tooltip = document.getElementById('coordTooltip');
+  tooltip.style.display = 'block';
+  const rect = selectedField.getBoundingClientRect();
+  tooltip.style.left = (rect.right + 8) + 'px';
+  tooltip.style.top = (rect.top) + 'px';
+  tooltip.textContent = left + ', ' + top;
+  clearTimeout(window._tooltipTimer);
+  window._tooltipTimer = setTimeout(function() { tooltip.style.display = 'none'; }, 1000);
+});
+
+document.addEventListener('mousemove', function(e) {
+  if (!dragTarget) return;
+
+  const check = document.getElementById('checkPreview');
+  const checkRect = check.getBoundingClientRect();
+
+  let newLeft = e.clientX - checkRect.left - dragOffsetX;
+  let newTop = e.clientY - checkRect.top - dragOffsetY;
+
+  // Clamp within check bounds
+  newLeft = Math.max(0, Math.min(newLeft, checkRect.width - 40));
+  newTop = Math.max(0, Math.min(newTop, checkRect.height - 20));
+
+  dragTarget.style.left = Math.round(newLeft) + 'px';
+  dragTarget.style.top = Math.round(newTop) + 'px';
+
+  // Show coordinate tooltip
+  const tooltip = document.getElementById('coordTooltip');
+  tooltip.style.display = 'block';
+  tooltip.style.left = (e.clientX + 14) + 'px';
+  tooltip.style.top = (e.clientY + 14) + 'px';
+  tooltip.textContent = Math.round(newLeft) + ', ' + Math.round(newTop);
+});
+
+document.addEventListener('mouseup', function() {
+  if (dragTarget) {
+    dragTarget.classList.remove('dragging');
+    dragTarget = null;
+    document.getElementById('coordTooltip').style.display = 'none';
+    currentPositions = readPositions();
+  }
+});
+
+// ══════════════════════════════════════
+// PROFILE SYSTEM (localStorage)
+// ══════════════════════════════════════
+const STORAGE_KEY = 'checkPrinterProfiles';
+
+function getProfiles() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch { return {}; }
+}
+
+function setProfiles(profiles) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+}
+
+function refreshProfileDropdown() {
+  const select = document.getElementById('profileSelect');
+  const profiles = getProfiles();
+  const currentVal = select.value;
+
+  // Clear all but default
+  select.innerHTML = '<option value="__default__">Default Layout</option>';
+
+  Object.keys(profiles).sort().forEach(function(name) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    select.appendChild(opt);
+  });
+
+  // Restore selection if still exists
+  if (select.querySelector('option[value="' + currentVal + '"]')) {
+    select.value = currentVal;
+  }
+}
+
+function saveProfile() {
+  let name = document.getElementById('profileName').value.trim();
+  const selectVal = document.getElementById('profileSelect').value;
+
+  // If no name typed, save to currently selected profile
+  if (!name && selectVal !== '__default__') {
+    name = selectVal;
+  }
+
+  if (!name) {
+    alert('Please enter a profile name.');
+    return;
+  }
+
+  const profiles = getProfiles();
+  profiles[name] = readPositions();
+  setProfiles(profiles);
+  refreshProfileDropdown();
+  document.getElementById('profileSelect').value = name;
+  document.getElementById('profileName').value = '';
+}
+
+function loadProfile() {
+  const name = document.getElementById('profileSelect').value;
+  if (name === '__default__') {
+    resetLayout();
+    return;
+  }
+  const profiles = getProfiles();
+  if (profiles[name]) {
+    currentPositions = JSON.parse(JSON.stringify(profiles[name]));
+    applyPositions(currentPositions);
+  }
+}
+
+function deleteProfile() {
+  const name = document.getElementById('profileSelect').value;
+  if (name === '__default__') {
+    alert('Cannot delete the default layout.');
+    return;
+  }
+  if (!confirm('Delete profile "' + name + '"?')) return;
+
+  const profiles = getProfiles();
+  delete profiles[name];
+  setProfiles(profiles);
+  refreshProfileDropdown();
+  document.getElementById('profileSelect').value = '__default__';
+  resetLayout();
+}
+
+// ══════════════════════════════════════
+// PRINT
+// ══════════════════════════════════════
+function getPrintOffset() {
+  const x = parseFloat(document.getElementById('printOffsetX').value) || 0;
+  const y = parseFloat(document.getElementById('printOffsetY').value) || 0;
+  return { x: x, y: y };
+}
+
+function applyPrintOffset(el) {
+  const offset = getPrintOffset();
+  if (offset.x !== 0 || offset.y !== 0) {
+    el.style.transform = 'translate(' + offset.x + 'mm, ' + offset.y + 'mm)';
+    el.style.transformOrigin = 'top left';
+  }
+}
+
+function printCheck() {
+  const printArea = document.getElementById('printArea');
+  const clone = document.getElementById('checkPreview').cloneNode(true);
+  clone.querySelectorAll('.check-field').forEach(function(el) {
+    el.classList.remove('edit-mode', 'dragging');
+  });
+  // Include overlay if checkbox is checked
+  const overlayEl = clone.querySelector('.check-overlay');
+  if (overlayEl) {
+    const shouldPrint = document.getElementById('printOverlayToggle') && document.getElementById('printOverlayToggle').checked;
+    if (shouldPrint) {
+      overlayEl.classList.add('print-overlay');
+    } else {
+      overlayEl.remove();
+    }
+  }
+  applyPrintOffset(clone);
+  printArea.innerHTML = '';
+  printArea.appendChild(clone);
+  window.print();
+}
+
+function clearForm() {
+  document.querySelectorAll('.form-section input').forEach(function(el) { el.value = ''; });
+  userEditedWords = false;
+  document.getElementById('checkDate').valueAsDate = new Date();
+  updatePreview();
+}
+
+// ══════════════════════════════════════
+// BATCH MODE
+// ══════════════════════════════════════
+function toggleBatch() {
+  const body = document.getElementById('batchBody');
+  const arrow = document.getElementById('batchArrow');
+  const isOpen = body.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+}
+
+function getBatchDates() {
+  const startMonth = document.getElementById('batchStartMonth').value;
+  const day = parseInt(document.getElementById('batchDay').value);
+  const count = parseInt(document.getElementById('batchCount').value) || 1;
+  const freq = document.getElementById('batchFrequency').value;
+
+  if (!startMonth) return [];
+
+  const [startYear, startMon] = startMonth.split('-').map(Number);
+  const step = freq === 'quarterly' ? 3 : freq === 'bimonthly' ? 2 : 1;
+
+  const dates = [];
+  for (let i = 0; i < count; i++) {
+    const totalMonths = (startMon - 1) + (i * step);
+    const year = startYear + Math.floor(totalMonths / 12);
+    const month = (totalMonths % 12) + 1;
+
+    // Handle months with fewer days (e.g., day=31 in Feb → use last day)
+    const lastDay = new Date(year, month, 0).getDate();
+    const actualDay = Math.min(day, lastDay);
+
+    const dateStr = year + '-' + String(month).padStart(2, '0') + '-' + String(actualDay).padStart(2, '0');
+    dates.push(dateStr);
+  }
+  return dates;
+}
+
+function generateBatchPreview() {
+  const dates = getBatchDates();
+  const summary = document.getElementById('batchSummary');
+  const title = document.getElementById('batchSummaryTitle');
+  const list = document.getElementById('batchDateList');
+  const payee = document.getElementById('payee').value || '(no payee)';
+  const amount = document.getElementById('amount').value;
+  const startCheckNo = document.getElementById('batchStartCheckNo').value.trim();
+
+  if (dates.length === 0) {
+    alert('Please select a start month.');
+    return;
+  }
+
+  title.textContent = dates.length + ' checks for ' + payee + ' — ' + formatAmount(amount) + ' each';
+  list.innerHTML = '';
+
+  dates.forEach(function(dateStr, idx) {
+    const item = document.createElement('div');
+    item.className = 'date-item';
+
+    let checkLabel = '';
+    if (startCheckNo) {
+      const numPart = startCheckNo.replace(/\D/g, '');
+      const prefix = startCheckNo.replace(/\d+$/, '');
+      if (numPart) {
+        const newNum = parseInt(numPart) + idx;
+        checkLabel = prefix + String(newNum).padStart(numPart.length, '0');
+      }
+    }
+
+    item.innerHTML =
+      '<span>#' + (idx + 1) + '  ' + formatDate(dateStr) + '</span>' +
+      '<span>' + (checkLabel ? 'Check ' + checkLabel : '') + '</span>';
+    list.appendChild(item);
+  });
+
+  summary.classList.add('visible');
+}
+
+function buildCheckHTML(dateStr, checkNo, positions) {
+  const payee = document.getElementById('payee').value;
+  const amount = document.getElementById('amount').value;
+  const amountWords = document.getElementById('amountWords').value;
+  const memo = document.getElementById('memo').value;
+
+  function pos(key) {
+    const p = positions[key] || { left: 0, top: 0 };
+    return 'position:absolute;left:' + p.left + 'px;top:' + p.top + 'px;';
+  }
+
+  return '<div class="check" style="width:8in;height:3in;border:1.5px solid #1a3a5c;border-radius:4px;position:relative;font-family:Courier New,monospace;background:#fffff8;page-break-after:always;">' +
+    '<div class="check-field preprinted" style="' + pos('bankName') + '"><span class="field-bank-name">SECURITY BANK</span></div>' +
+    '<div class="check-field preprinted" style="' + pos('bankSub') + '"><span class="field-bank-sub">A Universal Bank</span></div>' +
+    '<div class="check-field" style="' + pos('checkNo') + '"><span class="field-check-no">' + (checkNo ? 'No. ' + checkNo : '') + '</span></div>' +
+    '<div class="check-field" style="' + pos('date') + '"><span class="field-date"><span class="date-label" style="display:none"></span>' + buildDateBoxesHTML(dateStr) + '</span></div>' +
+    '<div class="check-field preprinted" style="' + pos('payeeLabel') + '"><span class="field-payee-label">Pay to the order of</span></div>' +
+    '<div class="check-field" style="' + pos('payeeValue') + '"><span class="field-payee-value">' + payee + '</span></div>' +
+    '<div class="check-field" style="' + pos('words') + '"><span class="field-words">' + amountWords + '</span></div>' +
+    '<div class="check-field" style="' + pos('amountBox') + '"><span class="field-amount-box"><span class="peso-sign">&#8369;</span>' + formatAmount(amount) + '</span></div>' +
+    '<div class="check-field" style="' + pos('memoValue') + '"><span class="field-memo-value">' + memo + '</span></div>' +
+    '<div class="check-field preprinted" style="' + pos('memoLabel') + '"><span class="field-memo-label">Memo</span></div>' +
+    '<div class="check-field preprinted" style="' + pos('sigLine') + '"><span class="field-sig-line"></span></div>' +
+    '<div class="check-field preprinted" style="' + pos('sigLabel') + '"><span class="field-sig-label">Authorized Signature</span></div>' +
+    (signatureDataURL ? '<div class="check-field" style="' + pos('sigImage') + '"><img src="' + signatureDataURL + '" style="width:150px;height:auto;"></div>' : '') +
+    '<div class="check-field preprinted" style="' + pos('micr') + '"><span class="field-micr">&#9286;' + (checkNo || '0001234') + '&#9286; &#9288;001234567&#9288; 0012345678&#9286;</span></div>' +
+  '</div>';
+}
+
+function printBatch() {
+  const dates = getBatchDates();
+  if (dates.length === 0) {
+    alert('Please select a start month and generate preview first.');
+    return;
+  }
+
+  const startCheckNo = document.getElementById('batchStartCheckNo').value.trim();
+  const positions = readPositions();
+  const printArea = document.getElementById('printArea');
+  let html = '';
+
+  dates.forEach(function(dateStr, idx) {
+    let checkNo = '';
+    if (startCheckNo) {
+      const numPart = startCheckNo.replace(/\D/g, '');
+      const prefix = startCheckNo.replace(/\d+$/, '');
+      if (numPart) {
+        const newNum = parseInt(numPart) + idx;
+        checkNo = prefix + String(newNum).padStart(numPart.length, '0');
+      }
+    }
+    html += buildCheckHTML(dateStr, checkNo, positions);
+  });
+
+  printArea.innerHTML = html;
+  // Apply print offset to each check
+  const offset = getPrintOffset();
+  if (offset.x !== 0 || offset.y !== 0) {
+    printArea.querySelectorAll('.check').forEach(function(el) {
+      el.style.transform = 'translate(' + offset.x + 'mm, ' + offset.y + 'mm)';
+      el.style.transformOrigin = 'top left';
+    });
+  }
+  window.print();
+}
+
+// Init batch start month to current month
+(function() {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('batchStartMonth').value = now.getFullYear() + '-' + mm;
+})();
+
+// ══════════════════════════════════════
+// E-SIGNATURE
+// ══════════════════════════════════════
+let signatureDataURL = '';
+
+function loadSignature(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    signatureDataURL = ev.target.result;
+    document.getElementById('checkSigImage').src = signatureDataURL;
+    document.getElementById('f-sigImage').style.display = 'block';
+    document.getElementById('sigPreview').src = signatureDataURL;
+    document.getElementById('sigPreview').style.display = 'inline';
+    document.getElementById('sigRemoveBtn').style.display = 'inline-block';
+    // Save to localStorage
+    localStorage.setItem('checkPrinterSignature', signatureDataURL);
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeSignature() {
+  signatureDataURL = '';
+  document.getElementById('checkSigImage').src = '';
+  document.getElementById('f-sigImage').style.display = 'none';
+  document.getElementById('sigPreview').style.display = 'none';
+  document.getElementById('sigRemoveBtn').style.display = 'none';
+  document.getElementById('sigFile').value = '';
+  localStorage.removeItem('checkPrinterSignature');
+}
+
+function restoreSignature() {
+  const saved = localStorage.getItem('checkPrinterSignature');
+  if (saved) {
+    signatureDataURL = saved;
+    document.getElementById('checkSigImage').src = saved;
+    document.getElementById('f-sigImage').style.display = 'block';
+    document.getElementById('sigPreview').src = saved;
+    document.getElementById('sigPreview').style.display = 'inline';
+    document.getElementById('sigRemoveBtn').style.display = 'inline-block';
+  }
+}
+
+// ══════════════════════════════════════
+// OVERLAY SYSTEM
+// ══════════════════════════════════════
+function loadOverlay(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    let overlay = document.getElementById('checkOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'checkOverlay';
+      overlay.className = 'check-overlay';
+      document.getElementById('checkPreview').prepend(overlay);
+    }
+    overlay.style.backgroundImage = 'url(' + ev.target.result + ')';
+    overlay.style.opacity = document.getElementById('overlayOpacity').value / 100;
+
+    document.getElementById('removeOverlayBtn').style.display = 'inline-block';
+    document.getElementById('opacityLabel').style.display = 'inline';
+    document.getElementById('printOverlayLabel').style.display = 'inline';
+
+    // Auto-enable edit mode
+    if (!editMode) {
+      document.getElementById('editModeToggle').checked = true;
+      toggleEditMode();
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeOverlay() {
+  const overlay = document.getElementById('checkOverlay');
+  if (overlay) overlay.remove();
+  document.getElementById('removeOverlayBtn').style.display = 'none';
+  document.getElementById('opacityLabel').style.display = 'none';
+  document.getElementById('printOverlayLabel').style.display = 'none';
+  document.getElementById('overlayFile').value = '';
+}
+
+function setOverlayOpacity(val) {
+  const overlay = document.getElementById('checkOverlay');
+  if (overlay) overlay.style.opacity = val / 100;
+}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+document.getElementById('checkDate').valueAsDate = new Date();
+applyPositions(DEFAULT_POSITIONS);
+refreshProfileDropdown();
+
+// Auto-load last used profile
+const lastProfile = localStorage.getItem('checkPrinterLastProfile');
+if (lastProfile) {
+  const select = document.getElementById('profileSelect');
+  if (select.querySelector('option[value="' + lastProfile + '"]')) {
+    select.value = lastProfile;
+    loadProfile();
+  }
+}
+
+// Save last-used profile on change
+document.getElementById('profileSelect').addEventListener('change', function() {
+  localStorage.setItem('checkPrinterLastProfile', this.value);
+});
+
+restoreSignature();
+updatePreview();
+</script>
+</body>
+</html>
